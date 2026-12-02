@@ -26,7 +26,9 @@ mkdir -p "$out/sarif"; out=$(cd "$out" && pwd)
 scan_guard "scan.sh ${target##*/}" || exit $?
 cache=${SCAN_CACHE:-$HOME/.cache/security-scan}
 failed=0
-cd "$target"  # relative paths in every report (needed for SARIF upload)
+# relative paths in every report (needed for SARIF upload); a target removed while scan_guard
+# waited must stop here, otherwise every tool scans the caller's directory (MS-3058)
+cd "$target" || { echo "event=target_gone target=$target" >&2; exit 2; }
 : > "$out/summary.tsv"
 
 sarif_count() { jq '[.runs[]?.results[]?] | length' "$1" 2>/dev/null || echo "?"; }
